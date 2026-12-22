@@ -1,0 +1,14 @@
+﻿# ELENCO DEGLI EXCEL DA CONVERTIRE IN PDF
+# Una riga per ogni file. Le righe che iniziano con # vengono ignorate.
+#
+# Per copiare il percorso: tasto destro sul file Excel -> Copia come percorso, poi incollalo qui sotto.
+# Se vuoi solo un foglio, aggiungi | e il nome del foglio.
+#
+# Esempi:
+#   "C:\Users\Nome\Desktop\Turni.xlsx"
+#   "C:\Users\Nome\Desktop\Turni.xlsx" | Dicembre
+#   https://azienda.sharepoint.com/sites/Ufficio/Documenti/Turni.xlsx
+#
+# Il PDF prende il nome dell'Excel (piu' il nome del foglio, se indicato)
+# e viene salvato nella cartella PDF qui accanto.
+

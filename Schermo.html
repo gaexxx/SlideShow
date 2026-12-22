@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rotazione TV</title>
+  <link rel="stylesheet" href="./stile-schermo.css">
+  <link rel="stylesheet" href="./stile-editor.css">
+</head>
+<body>
+  <!-- Gli spazi: se ne vedono 1, 2 o 4 secondo la disposizione della scena in corso -->
+  <div id="screen" data-layout="4">
+    <div class="space" data-space="1"><iframe class="active" title="Spazio 1"></iframe><iframe title="Spazio 1"></iframe></div>
+    <div class="space" data-space="2"><iframe class="active" title="Spazio 2"></iframe><iframe title="Spazio 2"></iframe></div>
+    <div class="space" data-space="3"><iframe class="active" title="Spazio 3"></iframe><iframe title="Spazio 3"></iframe></div>
+    <div class="space" data-space="4"><iframe class="active" title="Spazio 4"></iframe><iframe title="Spazio 4"></iframe></div>
+  </div>
+
+  <div id="backdrop"></div>
+
+  <div id="panel" role="dialog" aria-label="Configurazione scene">
+    <h3>Scene</h3>
+    <p>
+      Le scene si alternano in ordine, ognuna per la sua durata. Ogni scena ha la sua disposizione (1, 2 o 4 spazi)
+      e in ogni spazio fino a 5 cose che girano a rotazione.<br>
+      Per aggiungere un PDF, copia il suo percorso: <strong>tasto destro sul file &rarr; Copia come percorso</strong>,
+      poi incollalo in un campo libero (Ctrl+V).
+      Per un Excel fai lo stesso: viene mostrato come PDF, aggiornato ogni volta che salvi l'Excel
+      (per un solo foglio aggiungi <code>| NomeFoglio</code>).
+      Per un sito, incolla il suo indirizzo (es. <code>https://www.sito.it</code>).
+    </p>
+
+    <div id="editor"></div>
+
+    <div class="row">
+      <div id="status" aria-live="polite"></div>
+      <button id="save-btn" class="action primary" type="button">Salva e applica</button>
+    </div>
+  </div>
+
+  <button id="toggle-btn" type="button" aria-expanded="false" aria-controls="panel">Aggiungi / Modifica</button>
+
+  <script src="./excel-comune.js"></script>
+  <script src="./scene-comune.js"></script>
+  <script>
+    const LOAD_TIMEOUT_MS = 8000; // se una pagina non risponde, la mostra comunque dopo 8 s
+
+    const screenEl = document.getElementById("screen");
+    const panel = document.getElementById("panel");
+    const backdrop = document.getElementById("backdrop");
+    const toggleBtn = document.getElementById("toggle-btn");
+    const saveBtn = document.getElementById("save-btn");
+    const statusEl = document.getElementById("status");
+    const editor = Scene.createEditor(document.getElementById("editor"));
+
+    // PDF: nasconde la barra del lettore di Chrome/Edge e mostra la pagina intera.
+    // Se il percorso ha gia' delle opzioni dopo # le lascia com'e'.
+    const PDF_OPTIONS = "toolbar=0&navpanes=0&scrollbar=0&view=Fit";
+    function withPdfOptions(url) {
+      if (!url || url.includes("#")) return url;
+      if (!/\.pdf(\?|$)/i.test(url)) return url;
+      return `${url}#${PDF_OPTIONS}`;
+    }
+
+    function withCacheBust(url) {
+      if (!url) return "";
+      if (/^file:\/\//i.test(url)) return url; // i file locali vengono comunque riletti (vedi showNext)
+      if (!/\.(pdf|png|jpe?g|webp|gif)(\?|#|$)/i.test(url)) return url;
+      const hashPos = url.indexOf("#");
+      const base = hashPos >= 0 ? url.slice(0, hashPos) : url;
+      const hash = hashPos >= 0 ? url.slice(hashPos) : "";
+      const sep = base.includes("?") ? "&" : "?";
+      return `${base}${sep}v=${Date.now()}${hash}`;
+    }
+
+    function playableSrc(value) {
+      const v = window.ExcelPdf ? ExcelPdf.playable(value) : value;
+      return withCacheBust(withPdfOptions(Scene.normalizeUrl(v)));
+    }
+
+    // ---------- Uno spazio dello schermo, con la sua rotazione ----------
+    class Space {
+      constructor(n) {
+        this.el = document.querySelector(`.space[data-space="${n}"]`);
+        this.frames = Array.from(this.el.querySelectorAll("iframe"));
+        this.active = 0;
+        this.index = 0;
+        this.timer = null;
+        this.loadTimeout = null;
+        this.config = { urls: [], seconds: 15 };
+        this.running = false;
+      }
+
+      showNext() {
+        const urls = this.config.urls;
+        if (!urls.length) return;
+        this.index = this.index % urls.length;
+        const src = playableSrc(urls[this.index]);
+        this.index = (this.index + 1) % urls.length;
+
+        const next = this.frames[1 - this.active];
+        let swapped = false;
+        const swap = () => {
+          if (swapped) return;
+          swapped = true;
+          clearTimeout(this.loadTimeout);
+          next.onload = null;
+          this.frames[this.active].classList.remove("active");
+          next.classList.add("active");
+          this.active = 1 - this.active;
+        };
+        clearTimeout(this.loadTimeout);
+        this.loadTimeout = setTimeout(swap, LOAD_TIMEOUT_MS);
+        // Prima svuota il riquadro nascosto, poi carica: cosi' il browser rilegge sempre il file
+        // dal disco (anche se e' stato sostituito con uno nuovo con lo stesso nome).
+        next.onload = () => {
+          next.onload = swap;
+          next.src = src;
+        };
+        next.src = "about:blank";
+      }
+
+      startTimer() {
+        clearInterval(this.timer);
+        if (!this.config.urls.length) return;
+        this.timer = setInterval(() => { if (!paused) this.showNext(); }, this.config.seconds * 1000);
+      }
+
+      start(config) {
+        this.config = config;
+        this.running = true;
+        this.index = 0;
+        clearInterval(this.timer);
+        if (!config.urls.length) {
+          // spazio vuoto: nero
+          clearTimeout(this.loadTimeout);
+          this.frames.forEach((f) => { f.onload = null; f.src = "about:blank"; });
+          return;
+        }
+        this.showNext();
+        this.startTimer();
+      }
+
+      stop() {
+        this.running = false;
+        clearInterval(this.timer);
+        clearTimeout(this.loadTimeout);
+        this.frames.forEach((f) => { f.onload = null; f.removeAttribute("src"); });
+      }
+    }
+
+    const spaces = Array.from({ length: Scene.MAX_SPACES }, (_, i) => new Space(i + 1));
+
+    // ---------- Scene ----------
+    let scenes = Scene.loadScenes();
+    let current = 0;
+    let sceneTimer = null;
+    let sceneEndsAt = 0;
+    let paused = false;
+
+    function showScene(i) {
+      current = ((i % scenes.length) + scenes.length) % scenes.length;
+      const sc = scenes[current];
+      const visible = Scene.LAYOUTS[sc.layout];
+      screenEl.dataset.layout = sc.layout;
+      spaces.forEach((s, k) => {
+        if (k < visible) {
+          s.el.hidden = false;
+          s.start(sc.spaces[k]);
+        } else {
+          s.el.hidden = true;
+          if (s.running) s.stop();   // gli spazi nascosti non caricano niente
+        }
+      });
+      scheduleNextScene(sc.duration * 1000);
+    }
+
+    function scheduleNextScene(ms) {
+      clearTimeout(sceneTimer);
+      sceneTimer = null;
+      if (scenes.length < 2) return;   // una sola scena: resta fissa
+      sceneEndsAt = Date.now() + ms;
+      sceneTimer = setTimeout(nextScene, ms);
+    }
+
+    function nextScene() {
+      if (paused) { sceneTimer = setTimeout(nextScene, 1000); return; } // aspetta la chiusura del pannello
+      showScene(current + 1);
+    }
+
+    // ---------- Pannello ----------
+    function setStatus(msg, color) {
+      statusEl.style.color = color || "#86efac";
+      statusEl.textContent = msg;
+    }
+
+    function setPanelOpen(open) {
+      panel.classList.toggle("open", open);
+      backdrop.classList.toggle("open", open);
+      toggleBtn.setAttribute("aria-expanded", String(open));
+      paused = open; // ferma rotazione e cambio scena mentre si modifica
+      if (open) {
+        editor.load(Scene.loadScenes(), current);   // si apre sulla scena che si sta vedendo
+        statusEl.textContent = "";
+      } else {
+        spaces.forEach((s) => { if (s.running) s.startTimer(); });
+        if (scenes.length > 1) scheduleNextScene(Math.max(5000, sceneEndsAt - Date.now()));
+        toggleBtn.blur();
+      }
+    }
+
+    async function save() {
+      const ok = Scene.saveScenes(editor.read());
+      if (!ok) console.warn("Impossibile salvare: la configurazione vale solo fino al riavvio.");
+      scenes = Scene.loadScenes();
+      const show = Math.min(editor.selected, scenes.length - 1);
+
+      if (window.ExcelPdf) {
+        const res = await ExcelPdf.syncList(setStatus);
+        if (res === "error" || res === "downloaded") {
+          showScene(show);
+          paused = true; // lascia il pannello aperto con il messaggio
+          return;
+        }
+      }
+      setPanelOpen(false);
+      showScene(show);   // mostra subito la scena appena modificata
+    }
+
+    toggleBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setPanelOpen(!panel.classList.contains("open"));
+    });
+    panel.addEventListener("click", (e) => e.stopPropagation());
+    backdrop.addEventListener("click", (e) => { e.stopPropagation(); setPanelOpen(false); });
+    saveBtn.addEventListener("click", save);
+
+    document.addEventListener("keydown", (e) => {
+      if (!panel.classList.contains("open")) return;
+      if (e.key === "Escape") setPanelOpen(false);
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); save(); }
+      if (e.key === "Enter" && e.target.matches("input")) { e.preventDefault(); save(); }
+    });
+
+    // ---------- Aggiornamento automatico quando le scene cambiano da Gestione.html ----------
+    window.addEventListener("storage", (e) => {
+      if (e.key !== Scene.KEY_SCENES) return;
+      if (panel.classList.contains("open")) return; // non disturba chi sta modificando
+      scenes = Scene.loadScenes();
+      showScene(Math.min(current, scenes.length - 1));
+    });
+
+    // ---------- Nasconde il cursore dopo 5 s senza movimento (il pulsante resta visibile) ----------
+    let idleId = null;
+    function wake() {
+      document.body.classList.remove("idle");
+      clearTimeout(idleId);
+      idleId = setTimeout(() => {
+        if (!panel.classList.contains("open")) document.body.classList.add("idle");
+      }, 5000);
+    }
+    ["mousemove", "mousedown", "keydown", "touchstart"].forEach((ev) =>
+      document.addEventListener(ev, wake, { passive: true })
+    );
+
+    // ---------- Avvio ----------
+    showScene(0);
+    wake();
+  </script>
+</body>
+</html>

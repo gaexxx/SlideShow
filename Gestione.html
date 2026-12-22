@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gestione rotazione TV</title>
+  <link rel="stylesheet" href="./stile-editor.css">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      min-height: 100vh;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    h1 { margin: 0 0 6px; font-size: 22px; }
+    .top a {
+      padding: 7px 12px;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 13px;
+      text-decoration: none;
+    }
+    .top a:hover { background: #334155; }
+    .intro { margin: 0 0 18px; font-size: 13px; color: #cbd5e1; line-height: 1.5; }
+    .intro code { color: #93c5fd; }
+    .bar {
+      position: sticky;
+      bottom: 0;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 12px;
+      margin-top: 20px;
+      padding: 12px 0;
+      background: #0f172a;
+    }
+    #status { font-size: 13px; color: #86efac; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <h1>Gestione rotazione TV</h1>
+    <a href="./Schermo.html" target="_blank" rel="noopener">Apri lo schermo</a>
+  </div>
+  <p class="intro">
+    Le scene si alternano in ordine sullo schermo, ognuna per la sua durata. Ogni scena ha la sua disposizione
+    (1, 2 o 4 spazi) e in ogni spazio fino a 5 cose che girano a rotazione (i campi vuoti non vengono usati).<br>
+    Per aggiungere un PDF, copia il suo percorso: <strong>tasto destro sul file &rarr; Copia come percorso</strong>,
+    poi incollalo in un campo libero (Ctrl+V). Per un Excel fai lo stesso: viene mostrato come PDF, aggiornato ogni volta che salvi l'Excel
+    (per un solo foglio aggiungi <code>| NomeFoglio</code>). Per un sito, incolla il suo indirizzo (es. <code>https://www.sito.it</code>).<br>
+    Dopo il salvataggio, lo schermo aperto nello stesso browser si aggiorna da solo.
+  </p>
+
+  <div id="editor"></div>
+
+  <div class="bar">
+    <span id="status" aria-live="polite"></span>
+    <button id="save-btn" class="action primary" type="button">Salva tutto</button>
+  </div>
+
+  <script src="./excel-comune.js"></script>
+  <script src="./scene-comune.js"></script>
+  <script>
+    const statusEl = document.getElementById("status");
+    const editorEl = document.getElementById("editor");
+    const editor = Scene.createEditor(editorEl);
+
+    function setStatus(msg, color) {
+      statusEl.style.color = color || "#86efac";
+      statusEl.textContent = msg;
+    }
+
+    async function save() {
+      const ok = Scene.saveScenes(editor.read());
+      editor.load(Scene.loadScenes(), editor.selected);
+      if (!ok) { setStatus("Errore: il browser non permette di salvare.", "#fca5a5"); return; }
+      setStatus(`Salvato alle ${new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}.`);
+      if (window.ExcelPdf) {
+        const res = await ExcelPdf.syncList(setStatus);
+        if (res === "written") setStatus("Salvato. I nuovi Excel compariranno come PDF entro pochi secondi.");
+      }
+    }
+
+    document.getElementById("save-btn").addEventListener("click", save);
+    editorEl.addEventListener("input", () => { statusEl.textContent = ""; });
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); save(); }
+      if (e.key === "Enter" && e.target.matches("input")) { e.preventDefault(); save(); }
+    });
+
+    // Se le scene vengono modificate dallo schermo mentre questa pagina e' aperta, si aggiorna
+    // (ma non sovrascrive modifiche non ancora salvate)
+    window.addEventListener("storage", (e) => {
+      if (e.key === Scene.KEY_SCENES && !editor.dirty) editor.load(Scene.loadScenes(), editor.selected);
+    });
+
+    editor.load(Scene.loadScenes(), 0);
+  </script>
+</body>
+</html>

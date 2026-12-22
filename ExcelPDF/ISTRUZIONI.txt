@@ -1,0 +1,48 @@
+EXCEL IN PDF AUTOMATICO
+=======================
+
+Serve: Windows con Excel installato sul PC che manda le pagine alla TV.
+
+
+1) ATTIVAZIONE (una volta sola)
+   - Tieni questa cartella "ExcelPDF" dentro la cartella SlideShow, accanto a Schermo.html.
+   - Doppio clic su "Installa.bat".
+   - Da quel momento, appena salvi un Excel dell'elenco, entro pochi secondi
+     viene riconvertito in PDF nella cartella "PDF". Sulla TV la versione nuova
+     compare al prossimo giro della rotazione.
+   - Riparte da solo anche dopo il riavvio del PC (all'accesso a Windows).
+   - Excel si apre (invisibile) solo quando un file e' cambiato.
+     Gli Excel indicati come link web vengono invece riconvertiti ogni 10 minuti.
+   - Se avevi installato la versione precedente, rilancia Installa.bat:
+     sostituisce quella vecchia.
+
+2) AGGIUNGERE UN EXCEL ALLA TV
+   - Tasto destro sul file Excel -> Copia come percorso.
+   - Incollalo in un campo di Schermo.html ("Aggiungi / Modifica") o di Gestione.html e salva.
+     Per mostrare un solo foglio aggiungi dopo il percorso:  | NomeFoglio
+       esempio:  "C:\Users\Nome\Desktop\Turni.xlsx" | Dicembre
+   - La prima volta il browser ti chiede di scegliere una cartella: scegli
+     questa cartella "ExcelPDF" e consenti la modifica. Il browser ci scrive
+     l'elenco degli Excel usati (excel-dai-video.txt), cosi' lo script sa cosa convertire.
+   - Il PDF compare entro pochi secondi. Finche' non
+     e' pronto, quella schermata mostra un errore.
+   - Funziona con Chrome o Edge.
+
+   In alternativa puoi scrivere gli Excel a mano in "excel-da-convertire.txt".
+
+ALTRI COMANDI
+   - Converti-ora.bat   riconverte subito tutti gli Excel, anche quelli non cambiati.
+   - Disinstalla.bat    ferma la conversione automatica.
+   - registro.txt       se un PDF non si aggiorna, qui trovi il motivo.
+
+CONSIGLI
+   - Due Excel con lo stesso nome in cartelle diverse finiscono nello stesso PDF:
+     rinominane uno.
+   - Il PDF ha l'aspetto della stampa di Excel. Se esce su piu' pagine o troppo
+     piccolo, in Excel vai su Layout di pagina e imposta Area di stampa,
+     Orientamento orizzontale e "Adatta a 1 pagina", poi salva l'Excel.
+   - Excel su OneDrive/SharePoint: usa il percorso della copia sincronizzata
+     sul PC (cartella OneDrive), e' il modo piu' affidabile.
+   - Il PC deve essere acceso con l'utente collegato: la conversione gira
+     solo mentre la sessione di Windows e' aperta.
+   - Ogni quanto controllare (5 secondi) si cambia in cima a Sorveglia-Excel.ps1.

@@ -1,0 +1,149 @@
+/* stile-editor.css
+   Aspetto dell'editor delle scene (usato da Schermo.html e Gestione.html). */
+
+button.action {
+  padding: 7px 12px;
+  border: 1px solid #475569;
+  border-radius: 7px;
+  background: #1e293b;
+  color: #f8fafc;
+  font-size: 13px;
+  cursor: pointer;
+}
+button.action:disabled { opacity: 0.4; cursor: default; }
+button.primary { background: #2563eb; border-color: #3b82f6; }
+button.danger { border-color: #b91c1c; color: #fecaca; }
+
+/* ---------- Schede delle scene ---------- */
+.scene-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #334155;
+}
+.scene-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  background: #1e293b;
+  color: #f8fafc;
+  font-size: 13px;
+  cursor: pointer;
+}
+.scene-tab.selected { border-color: #3b82f6; background: #1d4ed8; }
+.scene-tab.add { border-style: dashed; color: #93c5fd; }
+
+.scene-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+.scene-head label { display: flex; align-items: center; gap: 6px; }
+.scene-head input {
+  padding: 6px 8px;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  background: #020617;
+  color: #f8fafc;
+  font-size: 13px;
+}
+.scene-head .scene-name { width: 180px; }
+.scene-head .scene-duration { width: 80px; }
+.scene-head input:disabled { opacity: 0.5; }
+.scene-note { font-size: 12px; color: #94a3b8; }
+.scene-actions { display: flex; gap: 6px; margin-left: auto; }
+
+/* ---------- Disposizione ---------- */
+.layout-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  font-size: 13px;
+}
+.layout-choice button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  background: #1e293b;
+  color: #f8fafc;
+  font-size: 13px;
+  cursor: pointer;
+}
+.layout-choice button.selected { border-color: #3b82f6; background: #1d4ed8; }
+
+/* disegnino della disposizione */
+.mini {
+  display: grid;
+  gap: 2px;
+  width: 28px;
+  height: 18px;
+  flex: none;
+}
+.mini i { background: #cbd5e1; border-radius: 1px; }
+.mini.l1  { grid-template: 1fr / 1fr; }
+.mini.l2v { grid-template: 1fr / 1fr 1fr; }
+.mini.l2h { grid-template: 1fr 1fr / 1fr; }
+.mini.l4  { grid-template: 1fr 1fr / 1fr 1fr; }
+
+/* ---------- Spazi ---------- */
+.space-editors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: 12px;
+}
+.space-editors.layout-1 { grid-template-columns: minmax(380px, 640px); }
+.space-editors.layout-2h { grid-template-columns: 1fr; }
+.space-editor {
+  padding: 12px;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  background: #111c33;
+}
+.space-editor h4 { margin: 0 0 10px; font-size: 14px; }
+.space-editor h4 small { font-weight: normal; color: #94a3b8; }
+
+.url-field { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.url-field span { width: 18px; text-align: right; font-size: 13px; color: #94a3b8; }
+.url-field input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  background: #020617;
+  color: #e2e8f0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+}
+.url-field input:focus,
+.interval-box input:focus,
+.scene-head input:focus { outline: none; border-color: #3b82f6; }
+
+.interval-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 13px;
+}
+.interval-box input {
+  width: 72px;
+  padding: 6px 8px;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  background: #020617;
+  color: #f8fafc;
+}
