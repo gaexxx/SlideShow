@@ -17,10 +17,7 @@
   const DEFAULT_SECONDS = 15;          // secondi per ogni cosa dentro uno spazio
   const DEFAULT_SCENE_SECONDS = 60;    // durata di una scena
   const MAX_SCENE_SECONDS = 86400;
-  const DEFAULT_URLS = [
-    "./locandina.pdf#toolbar=0&navpanes=0&view=FitH",
-    "https://meteo.it"
-  ];
+  const DEFAULT_URLS = [];             // lo spazio vuoto mostra spazio-vuoto.html
 
   // ---------- Indirizzi ----------
   function stripOuterQuotes(value) {

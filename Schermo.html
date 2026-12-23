@@ -139,9 +139,9 @@
         this.index = 0;
         clearInterval(this.timer);
         if (!config.urls.length) {
-          // spazio vuoto: nero
+          // spazio vuoto: mostra l'avviso
           clearTimeout(this.loadTimeout);
-          this.frames.forEach((f) => { f.onload = null; f.src = "about:blank"; });
+          this.frames.forEach((f, i) => { f.onload = null; f.src = i === this.active ? "./spazio-vuoto.html" : "about:blank"; });
           return;
         }
         this.showNext();
