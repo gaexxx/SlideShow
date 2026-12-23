@@ -8,7 +8,7 @@
   "use strict";
 
   const EXCEL_RE = /\.(xlsx|xlsm|xlsb|xls)$/i;
-  const LIST_FILE = "excel-dai-video.txt";
+  const LIST_URL = "http://localhost:48710/";   // stessa porta di Sorveglia-Excel.ps1
   const LIST_KEY = "tv_rotator_excel_list_written";
   const URLS_PREFIX = "tv_rotator_urls_v1_";
   const SCENES_KEY = "tv_rotator_scenes_v1";
@@ -99,89 +99,22 @@
     ].join("\r\n") + "\r\n";
   }
 
-  // ---------- Memorizza la cartella ExcelPDF scelta (IndexedDB) ----------
-  function idb() {
-    return new Promise((resolve, reject) => {
-      const req = indexedDB.open("tv_rotator", 1);
-      req.onupgradeneeded = () => req.result.createObjectStore("handles");
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-  }
-  async function idbGet(key) {
-    const db = await idb();
-    return new Promise((resolve) => {
-      const r = db.transaction("handles").objectStore("handles").get(key);
-      r.onsuccess = () => resolve(r.result || null);
-      r.onerror = () => resolve(null);
-    });
-  }
-  async function idbSet(key, value) {
-    const db = await idb();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction("handles", "readwrite");
-      tx.objectStore("handles").put(value, key);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
-  }
-
-  async function getFolder(onStatus) {
-    if (!global.showDirectoryPicker) throw new Error("nosupport");
-    let dir = null;
-    try { dir = await idbGet("excelpdf-dir"); } catch (_) {}
-    if (dir) {
-      let perm = await dir.queryPermission({ mode: "readwrite" });
-      if (perm !== "granted") perm = await dir.requestPermission({ mode: "readwrite" });
-      if (perm === "granted") return dir;
-    }
-    if (onStatus) onStatus("Scegli la cartella ExcelPDF (serve solo la prima volta).", "#fcd34d");
-    let picked = await global.showDirectoryPicker({ id: "excelpdf", mode: "readwrite" });
-    if (picked.name.toLowerCase() !== "excelpdf") {
-      // ha scelto la cartella SlideShow: prende ExcelPDF al suo interno
-      try { picked = await picked.getDirectoryHandle("ExcelPDF"); }
-      catch (_) { throw new Error("wrongdir"); }
-    }
-    try { await idbSet("excelpdf-dir", picked); } catch (_) {}
-    return picked;
-  }
-
-  function download(content) {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([content], { type: "text/plain" }));
-    a.download = LIST_FILE;
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-  }
-
-  // Da chiamare dopo ogni salvataggio (dentro il clic, perche' il browser chiede il permesso).
-  // Restituisce: "unchanged" | "written" | "downloaded" | "error"
+    // Da chiamare dopo ogni salvataggio. Se gli Excel usati sono cambiati, passa l'elenco a
+  // Sorveglia-Excel.ps1 (sempre attivo su questo PC), che lo scrive in ExcelPDF\excel-dai-video.txt.
+  // Restituisce: "unchanged" | "written" | "error"
   async function syncList(onStatus) {
-    const content = buildContent(collectLines());
-    if (localStorage.getItem(LIST_KEY) === content) return "unchanged";
+    const lines = collectLines();
+    const content = buildContent(lines);
+    const last = localStorage.getItem(LIST_KEY);
+    if (last === content || (last === null && !lines.length)) return "unchanged";
     try {
-      const dir = await getFolder(onStatus);
-      const fh = await dir.getFileHandle(LIST_FILE, { create: true });
-      const w = await fh.createWritable();
-      await w.write(content);
-      await w.close();
+      const res = await fetch(LIST_URL, { method: "POST", body: content, signal: AbortSignal.timeout(5000) });
+      if (!res.ok) throw new Error("HTTP " + res.status);
       localStorage.setItem(LIST_KEY, content);
       return "written";
-    } catch (err) {
-      if (err && err.message === "wrongdir") {
-        if (onStatus) onStatus("Quella non e' la cartella ExcelPDF: riprova salvando di nuovo.", "#fca5a5");
-        return "error";
-      }
-      if (err && err.name === "AbortError") {
-        if (onStatus) onStatus("Cartella non scelta: l'Excel non verra' convertito finche' non salvi di nuovo.", "#fca5a5");
-        return "error";
-      }
-      // Browser senza accesso alle cartelle: scarica il file da spostare a mano
-      download(content);
-      localStorage.setItem(LIST_KEY, content);
-      if (onStatus) onStatus(`Sposta il file ${LIST_FILE} appena scaricato nella cartella ExcelPDF.`, "#fcd34d");
-      return "downloaded";
+    } catch (_) {
+      if (onStatus) onStatus("Scene salvate, ma la conversione degli Excel non e' attiva: avvia ExcelPDF\\Installa.bat e salva di nuovo.", "#fca5a5");
+      return "error";
     }
   }
 

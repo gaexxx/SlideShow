@@ -54,7 +54,7 @@ Browsers cannot display Excel files directly, so a background script exports the
 1. Keep the `ExcelPDF` folder next to `Schermo.html`.
 2. Double-click `ExcelPDF/Installa.bat` once. It creates a Windows scheduled task that starts at logon.
 3. Paste the workbook path into a field and save.
-4. The first time, the browser asks for a folder. Select `ExcelPDF` and allow editing.
+4. The page sends the list of workbooks to the background script. There is no folder to select.
 
 The script checks for saved changes every 5 seconds. The updated PDF appears the next time that item comes up in the rotation. Workbooks given as web links are converted every 10 minutes instead.
 
@@ -66,4 +66,4 @@ The script checks for saved changes every 5 seconds. The updated PDF appears the
 | `excel-da-convertire.txt` | Optional list of workbooks to convert, edited by hand |
 | `ISTRUZIONI.txt` | Detailed instructions in Italian |
 
-The script also generates the `PDF` folder and the `registro.txt` log. The browser writes `excel-dai-video.txt`, the list of workbooks used in the scenes.
+The script also generates the `PDF` folder, the `registro.txt` log and `excel-dai-video.txt`, the list of workbooks used in the scenes.

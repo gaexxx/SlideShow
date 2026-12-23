@@ -21,9 +21,8 @@ Serve: Windows con Excel installato sul PC che manda le pagine alla TV.
    - Incollalo in un campo di Schermo.html ("Aggiungi / Modifica") o di Gestione.html e salva.
      Per mostrare un solo foglio aggiungi dopo il percorso:  | NomeFoglio
        esempio:  "C:\Users\Nome\Desktop\Turni.xlsx" | Dicembre
-   - La prima volta il browser ti chiede di scegliere una cartella: scegli
-     questa cartella "ExcelPDF" e consenti la modifica. Il browser ci scrive
-     l'elenco degli Excel usati (excel-dai-video.txt), cosi' lo script sa cosa convertire.
+   - L'elenco degli Excel usati (excel-dai-video.txt) si aggiorna da solo
+     in questa cartella: non devi scegliere niente.
    - Il PDF compare entro pochi secondi. Finche' non
      e' pronto, quella schermata mostra un errore.
    - Funziona con Chrome o Edge.
