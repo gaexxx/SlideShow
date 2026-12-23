@@ -16,6 +16,9 @@
     <div class="space" data-space="4"><iframe class="active" title="Spazio 4"></iframe><iframe title="Spazio 4"></iframe></div>
   </div>
 
+  <!-- Velo nero per il cambio scena: copre tutto, anche i PDF -->
+  <div id="velo"></div>
+
   <div id="backdrop"></div>
 
   <div id="panel" role="dialog" aria-label="Configurazione scene">
@@ -51,6 +54,7 @@
     const toggleBtn = document.getElementById("toggle-btn");
     const saveBtn = document.getElementById("save-btn");
     const statusEl = document.getElementById("status");
+    const velo = document.getElementById("velo");
     const editor = Scene.createEditor(document.getElementById("editor"));
 
     // PDF: nasconde la barra del lettore di Chrome/Edge e mostra la pagina intera.
@@ -108,6 +112,10 @@
           this.frames[this.active].classList.remove("active");
           next.classList.add("active");
           this.active = 1 - this.active;
+          // avvisa il cambio scena che questo spazio e' pronto
+          const cb = this.onShown;
+          this.onShown = null;
+          if (cb) cb();
         };
         clearTimeout(this.loadTimeout);
         this.loadTimeout = setTimeout(swap, LOAD_TIMEOUT_MS);
@@ -143,6 +151,7 @@
 
       stop() {
         this.running = false;
+        this.onShown = null;
         clearInterval(this.timer);
         clearTimeout(this.loadTimeout);
         this.frames.forEach((f) => { f.onload = null; f.removeAttribute("src"); });
@@ -158,21 +167,44 @@
     let sceneEndsAt = 0;
     let paused = false;
 
+    const FADE_MS = 500;        // durata della dissolvenza al nero tra una scena e l'altra
+    const MAX_WAIT_MS = 3000;   // al massimo aspetta 3 s che i contenuti della nuova scena siano pronti
+    let sceneChange = 0;
+
+    // Cambio scena: 1) dissolvenza al nero  2) cambia disposizione e carica i contenuti, al buio
+    // 3) riappare quando tutti gli spazi sono pronti. Cosi' non si vedono i PDF ridimensionarsi.
     function showScene(i) {
       current = ((i % scenes.length) + scenes.length) % scenes.length;
       const sc = scenes[current];
       const visible = Scene.LAYOUTS[sc.layout];
-      screenEl.dataset.layout = sc.layout;
-      spaces.forEach((s, k) => {
-        if (k < visible) {
-          s.el.hidden = false;
-          s.start(sc.spaces[k]);
-        } else {
-          s.el.hidden = true;
-          if (s.running) s.stop();   // gli spazi nascosti non caricano niente
-        }
-      });
-      scheduleNextScene(sc.duration * 1000);
+      const id = ++sceneChange;
+      clearTimeout(sceneTimer);
+      screenEl.classList.add("cambio");
+      velo.classList.add("attivo");
+
+      setTimeout(() => {
+        if (id !== sceneChange) return;   // nel frattempo e' partito un altro cambio scena
+        const reveal = () => { if (id === sceneChange) { screenEl.classList.remove("cambio"); velo.classList.remove("attivo"); } };
+        let left = 0;
+        const ready = () => { if (--left <= 0) reveal(); };
+
+        screenEl.dataset.layout = sc.layout;
+        spaces.forEach((s, k) => {
+          s.onShown = null;
+          if (k < visible) {
+            s.el.hidden = false;
+            s.frames[s.active].src = "about:blank";   // toglie subito il contenuto della scena precedente
+            if (sc.spaces[k].urls.length) { left++; s.onShown = ready; }
+            s.start(sc.spaces[k]);
+          } else {
+            s.el.hidden = true;
+            if (s.running) s.stop();   // gli spazi nascosti non caricano niente
+          }
+        });
+        if (left === 0) reveal();
+        setTimeout(reveal, MAX_WAIT_MS);
+        scheduleNextScene(sc.duration * 1000);
+      }, FADE_MS);
     }
 
     function scheduleNextScene(ms) {

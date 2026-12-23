@@ -29,6 +29,19 @@ body, html {
   gap: var(--spazio-tra);
   background: #000;
 }
+#screen.cambio .space iframe { transition: none; }   /* durante il cambio scena le pagine compaiono senza dissolvenza */
+
+/* Velo nero del cambio scena: sta sopra tutte le pagine (anche i PDF), sotto il pulsante */
+#velo {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s ease;   /* durata della dissolvenza (uguale a FADE_MS in Schermo.html) */
+}
+#velo.attivo { opacity: 1; }
 #screen[data-layout="1"]  { grid-template: 1fr / 1fr; }
 #screen[data-layout="2v"] { grid-template: 1fr / 1fr 1fr; }       /* 2 affiancati */
 #screen[data-layout="2h"] { grid-template: 1fr 1fr / 1fr; }       /* 2 sopra e sotto */
