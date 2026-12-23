@@ -121,7 +121,7 @@
         // Prima svuota il riquadro nascosto, poi carica: cosi' il browser rilegge sempre il file
         // dal disco (anche se e' stato sostituito con uno nuovo con lo stesso nome).
         next.onload = () => {
-          next.onload = () => setTimeout(swap, RENDER_WAIT_MS);
+          next.onload = () => { clearTimeout(this.loadTimeout); this.loadTimeout = setTimeout(swap, RENDER_WAIT_MS); };
           next.src = src;
         };
         next.src = "about:blank";
