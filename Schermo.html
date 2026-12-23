@@ -47,6 +47,7 @@
   <script src="./scene-comune.js"></script>
   <script>
     const LOAD_TIMEOUT_MS = 8000; // se una pagina non risponde, la mostra comunque dopo 8 s
+    const RENDER_WAIT_MS = 700;   // dopo il caricamento aspetta che il PDF sia disegnato e adattato, poi lo mostra
 
     const screenEl = document.getElementById("screen");
     const panel = document.getElementById("panel");
@@ -122,7 +123,7 @@
         // Prima svuota il riquadro nascosto, poi carica: cosi' il browser rilegge sempre il file
         // dal disco (anche se e' stato sostituito con uno nuovo con lo stesso nome).
         next.onload = () => {
-          next.onload = swap;
+          next.onload = () => setTimeout(swap, RENDER_WAIT_MS);
           next.src = src;
         };
         next.src = "about:blank";
